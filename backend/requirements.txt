@@ -1,0 +1,7 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34
+psycopg[binary]>=3.2.10,<3.4
+psycopg-pool>=3.2,<3.4
+openpyxl>=3.1.5,<4
+reportlab>=4.2,<5
+pydantic>=2.11,<3

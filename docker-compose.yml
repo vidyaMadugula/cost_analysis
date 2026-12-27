@@ -1,0 +1,50 @@
+# Wellness Hospitals – Case Costing. Follows the docker-deployments pattern:
+# only the UI port is published; the API is internal to the bridge network;
+# secrets (HIMS_DB_PASSWORD, BOOTSTRAP_ADMIN_PASSWORD) come from AWS SSM via deploy.sh.
+# NOT deployed – needs approval before it is added to docker-deployments.
+version: "3.8"
+services:
+  case-costing-ui:
+    image: ${ECR_REGISTRY}/${ECR_REPO_FRONTEND}:${APP_CASE_COSTING_TAG}
+    build: ./frontend
+    ports:
+      - "${APP_CASE_COSTING_UI_PORT:-5020}:5020"
+    environment:
+      - VITE_BACKEND_SERVICE_URL=case-costing-api
+      - VITE_BACKEND_SERVICE_PORT=8000
+    container_name: case-costing-ui
+    restart: unless-stopped
+    depends_on: [case-costing-api]
+    networks: [case-costing-network]
+
+  case-costing-api:
+    image: ${ECR_REGISTRY}/${ECR_REPO_BACKEND}:${APP_CASE_COSTING_TAG}
+    build: ./backend
+    # INTERNAL ONLY – no `ports:`.
+    expose:
+      - "8000"
+    environment:
+      - APP_ENV=${APP_ENV:-production}
+      - DATA_SOURCE=postgres            # demo is refused when APP_ENV=production
+      - HIMS_DB_HOST=${HIMS_DB_HOST}
+      - HIMS_DB_PORT=${HIMS_DB_PORT:-5432}
+      - HIMS_DB_NAME=${HIMS_DB_NAME:-prodify_analytics}
+      - HIMS_DB_USER=${HIMS_DB_USER:-read_analytics_user}
+      - HIMS_DB_PASSWORD=${HIMS_DB_PASSWORD}
+      - HIMS_DB_SSLMODE=${HIMS_DB_SSLMODE:-require}
+      - COOKIE_SECURE=${COOKIE_SECURE:-1}
+      - BOOTSTRAP_ADMIN_USERNAME=${BOOTSTRAP_ADMIN_USERNAME:-admin}
+      - BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD}
+    volumes:
+      - case-costing-data:/data         # users, sessions, audit log, settings, export register
+    container_name: case-costing-api
+    restart: unless-stopped
+    networks: [case-costing-network]
+
+volumes:
+  case-costing-data:
+
+networks:
+  case-costing-network:
+    name: case-costing-network
+    driver: bridge
